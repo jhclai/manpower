@@ -1,0 +1,4 @@
+:HL["/manpower/_next/static/chunks/3-ogjl9m5zg7h.css","style"]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
+0:{"b":"Mnny-qZgN_4SvN_MAGlo_","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
