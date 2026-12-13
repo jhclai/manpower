@@ -83,3 +83,10 @@ select as_user('10000000-0000-0000-0000-000000000003');
 insert into call_logs(contractor_id,outcome) values ('40000000-0000-0000-0000-000000000002','do_not_call');
 select contact_name, do_not_call from contractors order by contact_name;
 select contact_name from match_contractors('50000000-0000-0000-0000-000000000001');
+\echo '--- T14 telecaller sets work order (expect ERROR); project head can'
+select as_user('10000000-0000-0000-0000-000000000003');
+insert into mobilisations(id,requirement_id,contractor_id) values ('60000000-0000-0000-0000-000000000002','50000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000002');
+update mobilisations set stage='work_order' where id='60000000-0000-0000-0000-000000000002';
+select as_user('10000000-0000-0000-0000-000000000002');
+update mobilisations set stage='work_order' where id='60000000-0000-0000-0000-000000000002';
+select stage from mobilisations where id='60000000-0000-0000-0000-000000000002';

@@ -10,6 +10,13 @@
 - Next.js app scaffold: login, role-based home, raise requirement (mobile), approvals, management dashboard.
   `next build` and `eslint` pass. **Not yet run against the real Supabase project.**
 
+**Added on branch feature/telecaller-workspace**
+- Telecaller call queue (open requirements + follow-ups due today), requirement workspace
+  (ranked contractors with score breakdown, add to pipeline, tap-to-call, WhatsApp click-to-chat,
+  13 outcome codes with confirmed/unconfirmed/estimated labels, next action, stage changes).
+- Site verification screen (headcount present; photo upload still pending).
+- Migration 0004: rate finalisation and work order stages need Project Head / Management (test T14 passes).
+
 **Pending**
 - Apply migrations to Supabase (needs go-ahead), create first users, end-to-end test on a phone.
 - Contractor import from the Google Sheet (dedup by phone, invalid numbers flagged).
