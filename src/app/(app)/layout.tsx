@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { requireProfile, type Role } from "@/lib/session";
 
@@ -23,7 +24,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-ink px-4 py-3 text-white">
-        <span className="font-bold">Mobilise</span>
+        <Link href="/" className="flex items-center gap-2 font-bold">
+          <span className="rounded-md bg-white p-0.5"><Image src="/brand/logo-mark.png" alt="Jain Housing" width={28} height={34} /></span>
+          Mobilise
+        </Link>
         <nav className="flex flex-wrap gap-1">
           {links.map((l) => (
             <Link key={l.href} href={l.href} className="rounded-md px-3 py-2 text-sm text-[#C9CCD1] hover:bg-[#2C3138] hover:text-white">

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,7 +17,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { error } = await searchParams;
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-bold">Mobilise</h1>
+      <Image src="/brand/logo-full.png" alt="Jain Housing & Constructions Ltd." width={569} height={134} priority className="h-auto w-full" />
+      <h1 className="text-xl font-bold">Manpower mobilisation</h1>
       <form action={signIn} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1 text-sm font-semibold text-[#4A4F57]">
           Email
