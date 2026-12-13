@@ -21,7 +21,7 @@ type CallRow = { id: string; outcome: string; summary: string | null; created_at
 const input = "h-10 rounded-lg border border-[#C9CCD1] bg-white px-2 text-sm";
 
 export default async function RequirementWorkspace({ params, searchParams }: PageProps<"/requirements/[id]">) {
-  const { supabase } = await requireProfile(["telecaller", "dgm", "project_head", "management", "admin"]);
+  const { supabase } = await requireProfile(["telecaller", "dgm", "project_head", "admin"]);
   const { id } = await params;
   const { m } = await searchParams;
   const { data: req } = await supabase.from("requirements")

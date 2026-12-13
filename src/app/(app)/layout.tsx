@@ -4,9 +4,11 @@ import { requireProfile, type Role } from "@/lib/session";
 
 const NAV: { href: string; label: string; roles: Role[] }[] = [
   { href: "/site", label: "My site", roles: ["site_engineer", "dgm", "project_head"] },
-  { href: "/approvals", label: "Approvals", roles: ["project_head", "management", "admin"] },
-  { href: "/queue", label: "Call queue", roles: ["telecaller", "dgm", "admin"] },
+  { href: "/approvals", label: "Approvals", roles: ["project_head", "admin"] },
+  { href: "/queue", label: "Call queue", roles: ["telecaller", "dgm", "project_head", "admin"] },
   { href: "/dashboard", label: "Dashboard", roles: ["management", "project_head", "admin", "dgm"] },
+  { href: "/admin/users", label: "Users", roles: ["admin"] },
+  { href: "/admin/projects", label: "Projects", roles: ["admin"] },
 ];
 
 async function signOut() {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireProfile } from "@/lib/session";
+import { requireProfile, myProjectIds } from "@/lib/session";
 import { Progress, StatusPill } from "@/components/Progress";
 import { STATUS_LABELS } from "@/lib/labels";
 
@@ -14,10 +14,9 @@ const TONE: Record<string, "grey" | "amber" | "green" | "red" | "blue"> = {
 };
 
 export default async function SitePage({ searchParams }: PageProps<"/site">) {
-  const { supabase, profile } = await requireProfile(["site_engineer", "dgm", "project_head", "management", "admin"]);
+  const { supabase, profile } = await requireProfile(["site_engineer", "dgm", "project_head", "admin"]);
   const { sent } = await searchParams;
-  const { data: mine } = await supabase.from("project_members").select("project_id").eq("user_id", profile.id);
-  const ids = (mine ?? []).map((m) => m.project_id);
+  const ids = await myProjectIds(supabase, profile.id);
   const [{ data: reqs }, { data: prog }] = await Promise.all([
     supabase.from("requirements")
       .select("id, skilled_count, unskilled_count, required_by, status, priority, rejection_reason, projects(name), trades(name)")

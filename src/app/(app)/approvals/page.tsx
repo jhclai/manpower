@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
-import { requireProfile } from "@/lib/session";
+import { requireProfile, myProjectIds, NO_ID } from "@/lib/session";
 
-const APPROVERS = ["project_head", "management", "admin"] as const;
+const APPROVERS = ["project_head", "admin"] as const;
 
 async function decide(formData: FormData) {
   "use server";
@@ -22,10 +22,13 @@ type Req = {
 };
 
 export default async function ApprovalsPage() {
-  const { supabase } = await requireProfile([...APPROVERS]);
-  const { data } = await supabase.from("requirements")
+  const { supabase, profile } = await requireProfile([...APPROVERS]);
+  const ids = profile.role === "admin" ? null : await myProjectIds(supabase, profile.id);
+  let q = supabase.from("requirements")
     .select("id, skilled_count, unskilled_count, required_by, priority, scope_note, created_at, projects(name), trades(name), profiles!requirements_raised_by_fkey(full_name)")
     .eq("status", "pending_approval").order("priority").order("required_by");
+  if (ids) q = q.in("project_id", ids.length ? ids : [NO_ID]);
+  const { data } = await q;
   const reqs = (data ?? []) as unknown as Req[];
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">

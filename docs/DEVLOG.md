@@ -36,6 +36,14 @@
   Changes: RLS helpers wrapped in `(select ...)` so they run once per query; indexes for list, queue and RLS joins;
   matching rewritten with per-contractor index lookups and run as definer with explicit org/role checks (test T15).
 
+- Roles confirmed by owner: Admin; Management read-only; Project Head approves own projects only; DGM/Site Engineer
+  raise and verify on own sites only; Telecaller. Migration 0006 enforces this in the database (tests T16-T18).
+- Login: email one-time code (no passwords; only admin-added users), password kept for demo logins. Admin screens for
+  users (creates logins with the server-only secret key) and projects.
+- Migration 0007: Supabase security advisor fixes (fixed search_path, no /rpc access to trigger functions, helpers
+  signed-in only).
+- Live: migrations 0001-0005 + organisation + demo data applied to Supabase Mumbai on 13 Dec 2026.
+
 **Pending**
 - Apply migrations to Supabase (needs go-ahead), create first users, end-to-end test on a phone.
 - Run the importer on the real sheet export and review the report.

@@ -7,7 +7,7 @@ import { requireProfile } from "@/lib/session";
 export type FormState = { error?: string };
 
 export async function createRequirement(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { supabase } = await requireProfile(["site_engineer", "dgm", "project_head", "management", "admin"]);
+  const { supabase } = await requireProfile(["site_engineer", "dgm", "project_head", "admin"]);
   const skilled = Number(formData.get("skilled") ?? 0);
   const unskilled = Number(formData.get("unskilled") ?? 0);
   const projectId = String(formData.get("project_id") ?? "");

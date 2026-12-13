@@ -25,5 +25,17 @@ export const HOME_BY_ROLE: Record<Role, string> = {
   project_head: "/approvals",
   telecaller: "/queue",
   management: "/dashboard",
-  admin: "/dashboard",
+  admin: "/admin/users",
 };
+
+/** Projects the user works on: member of, or named Project Head. */
+export async function myProjectIds(supabase: Awaited<ReturnType<typeof requireProfile>>["supabase"], userId: string) {
+  const [{ data: m }, { data: h }] = await Promise.all([
+    supabase.from("project_members").select("project_id").eq("user_id", userId),
+    supabase.from("projects").select("id").eq("project_head_id", userId),
+  ]);
+  return [...new Set([...(m ?? []).map((x) => x.project_id as string), ...(h ?? []).map((x) => x.id as string)])];
+}
+
+/** Placeholder id so `.in()` with an empty list matches nothing. */
+export const NO_ID = "00000000-0000-0000-0000-000000000000";

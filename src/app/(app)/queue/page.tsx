@@ -8,7 +8,7 @@ type Prog = { requirement_id: string; required: number; committed: number; verif
 type Due = { id: string; requirement_id: string; stage: string; next_action: string | null; next_action_at: string; contractors: { contact_name: string } | null };
 
 export default async function QueuePage() {
-  const { supabase } = await requireProfile(["telecaller", "dgm", "project_head", "management", "admin"]);
+  const { supabase } = await requireProfile(["telecaller", "dgm", "project_head", "admin"]);
   const endOfDay = new Date(); endOfDay.setHours(23, 59, 59, 999);
   const [{ data: reqs }, { data: prog }, { data: due }] = await Promise.all([
     supabase.from("requirements").select("id, required_by, priority, skilled_count, unskilled_count, projects(name), trades(name)")

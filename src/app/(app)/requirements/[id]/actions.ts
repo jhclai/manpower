@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/session";
 import { OUTCOME_LABELS } from "@/lib/labels";
 
-const HO = ["telecaller", "dgm", "project_head", "management", "admin"] as const;
+const HO = ["telecaller", "dgm", "project_head", "admin"] as const;
 const STAGES = ["identified", "contacted", "interested", "site_visit", "rate_finalised", "work_order", "travel_confirmed", "mobilised", "reported", "dropped"];
 // Commercial stages need someone with authority; telecallers cannot set them.
 const AUTHORISED_STAGES = ["rate_finalised", "work_order"];
@@ -72,8 +72,8 @@ export async function changeStage(formData: FormData) {
   const requirementId = String(formData.get("requirement_id"));
   const stage = String(formData.get("stage"));
   if (!STAGES.includes(stage)) throw new Error("Unknown stage");
-  if (AUTHORISED_STAGES.includes(stage) && !["project_head", "management", "admin"].includes(profile.role))
-    throw new Error("Rate and work order stages need a Project Head or Management");
+  if (AUTHORISED_STAGES.includes(stage) && !["project_head", "admin"].includes(profile.role))
+    throw new Error("Rate and work order stages need the Project Head");
   const reason = String(formData.get("reason") ?? "").trim();
   const { error } = await supabase.from("mobilisations")
     .update(stage === "dropped" ? { stage, drop_reason: reason } : { stage, pending_reason: reason || null })

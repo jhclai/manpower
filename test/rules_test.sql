@@ -12,6 +12,8 @@ insert into profiles(id,org_id,full_name,role) values
  ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-0000000000b1','Caller B','telecaller');
 insert into projects(id,org_id,name,latitude,longitude) values
  ('30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-0000000000a1','Tower B',12.9010,80.2279);
+insert into projects(id,org_id,name) values ('30000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-0000000000a1','Other site');
+update projects set project_head_id='10000000-0000-0000-0000-000000000002' where id='30000000-0000-0000-0000-000000000001';
 insert into project_members values ('30000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001');
 insert into contractors(id,org_id,contact_name,phone_e164,city,latitude,longitude,skilled_strength,unskilled_strength,available_from) values
  ('40000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-0000000000a1','Murugan','+919800000001','Chennai',13.0827,80.2707,14,8,'2026-12-18'),
@@ -95,3 +97,18 @@ select as_user('20000000-0000-0000-0000-000000000001');
 select count(*) other_org from match_contractors('50000000-0000-0000-0000-000000000001');
 select as_user('10000000-0000-0000-0000-000000000001');
 select count(*) site_eng from match_contractors('50000000-0000-0000-0000-000000000001');
+\echo '--- T16 management is read-only: approve (ERROR), add contractor (ERROR), sees dashboard (OK)'
+select as_user('10000000-0000-0000-0000-000000000004');
+insert into requirements(id,project_id,trade_id,skilled_count,required_by) select '50000000-0000-0000-0000-000000000009','30000000-0000-0000-0000-000000000001',id,1,'2026-12-30' from trades where code='painting';
+insert into contractors(contact_name) values ('mgmt add');
+select name, shortfall from v_project_shortfall order by name;
+\echo '--- T17 site engineer raises for a project they are not on (expect ERROR)'
+select as_user('10000000-0000-0000-0000-000000000001');
+insert into requirements(project_id,trade_id,skilled_count,required_by) select '30000000-0000-0000-0000-000000000002',id,1,'2026-12-30' from trades where code='painting';
+\echo '--- T18 project head approves a requirement on another project (expect ERROR)'
+reset role;
+select set_config('request.jwt.claim.sub','',false);
+insert into requirements(id,org_id,project_id,trade_id,skilled_count,required_by,raised_by) select '50000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-0000000000a1','30000000-0000-0000-0000-000000000002',id,1,'2026-12-30','10000000-0000-0000-0000-000000000001' from trades where code='painting';
+set role authenticated;
+select as_user('10000000-0000-0000-0000-000000000002');
+update requirements set status='approved' where id='50000000-0000-0000-0000-000000000003';

@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireProfile } from "@/lib/session";
+import { requireProfile, myProjectIds } from "@/lib/session";
 import { StatusPill } from "@/components/Progress";
 import { STAGE_LABELS } from "@/lib/labels";
 
@@ -33,13 +33,12 @@ type Mob = {
 export default async function VerifyPage({ searchParams }: PageProps<"/site/verify">) {
   const { supabase, profile } = await requireProfile([...VERIFIERS]);
   const { done, error } = await searchParams;
-  const { data: mine } = await supabase.from("project_members").select("project_id").eq("user_id", profile.id);
-  const ids = new Set((mine ?? []).map((x) => x.project_id));
+  const ids = new Set(await myProjectIds(supabase, profile.id));
   const { data } = await supabase.from("mobilisations")
     .select("id, stage, committed_skilled, committed_unskilled, expected_reporting_date, contractors(contact_name, firm_name), requirements(project_id, trades(name), projects(name))")
     .in("stage", ["travel_confirmed", "mobilised", "reported", "verified"])
     .order("expected_reporting_date", { ascending: true, nullsFirst: false });
-  const rows = ((data ?? []) as unknown as Mob[]).filter((x) => x.requirements && ids.has(x.requirements.project_id));
+  const rows = ((data ?? []) as unknown as Mob[]).filter((x) => x.requirements && (profile.role === "admin" || ids.has(x.requirements.project_id)));
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
