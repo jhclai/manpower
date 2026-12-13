@@ -22,6 +22,20 @@
   keeps every raw row, writes reviewable SQL plus a per-row CSV report. Migration 0005 maps the sheet's 44 tabs to trades.
   Tested with a synthetic workbook (`npm run test:import`) and loaded into a test database; re-running does not duplicate contractors.
 
+- Speed pass (user requirement: database must be fast). Benchmark `test/run_bench.sh` at realistic volume:
+  12,000 contractors, 600 requirements, 6,000 pipeline rows, 60,000 call logs. Local Postgres 16, warm cache.
+
+  | Query | Before | After |
+  | --- | --- | --- |
+  | Ranked contractors for a requirement | 3,054 ms | ~100 ms |
+  | Contractor list page (50 rows) | 336 ms | 1.6 ms |
+  | Site engineer contractor check | 374 ms | 26 ms |
+  | Management dashboard | 31 ms | 11 ms |
+  | Call queue follow-ups | 1.2 ms | 1.0 ms |
+
+  Changes: RLS helpers wrapped in `(select ...)` so they run once per query; indexes for list, queue and RLS joins;
+  matching rewritten with per-contractor index lookups and run as definer with explicit org/role checks (test T15).
+
 **Pending**
 - Apply migrations to Supabase (needs go-ahead), create first users, end-to-end test on a phone.
 - Run the importer on the real sheet export and review the report.

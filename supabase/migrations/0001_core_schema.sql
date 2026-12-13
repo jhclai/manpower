@@ -273,3 +273,9 @@ create table audit_log (
   created_at timestamptz not null default now()
 );
 create index on audit_log(table_name, row_id);
+
+-- ---------- Indexes for common screens and RLS joins -------------------
+create index on contractors(org_id, created_at desc);
+create index on mobilisations(contractor_id);
+create index on call_logs(mobilisation_id);
+create index on project_members(user_id);

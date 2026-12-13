@@ -90,3 +90,8 @@ update mobilisations set stage='work_order' where id='60000000-0000-0000-0000-00
 select as_user('10000000-0000-0000-0000-000000000002');
 update mobilisations set stage='work_order' where id='60000000-0000-0000-0000-000000000002';
 select stage from mobilisations where id='60000000-0000-0000-0000-000000000002';
+\echo '--- T15 matching refuses other org and site engineers (expect 0 rows each)'
+select as_user('20000000-0000-0000-0000-000000000001');
+select count(*) other_org from match_contractors('50000000-0000-0000-0000-000000000001');
+select as_user('10000000-0000-0000-0000-000000000001');
+select count(*) site_eng from match_contractors('50000000-0000-0000-0000-000000000001');

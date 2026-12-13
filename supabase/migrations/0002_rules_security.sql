@@ -151,6 +151,8 @@ do $$ declare t text; begin
 end $$;
 
 -- ---------- Row level security ----------------------------------------
+-- Performance: every helper call is wrapped in (select ...) so Postgres runs it
+-- once per query instead of once per row.
 alter table organisations         enable row level security;
 alter table profiles              enable row level security;
 alter table projects              enable row level security;
@@ -170,75 +172,75 @@ alter table audit_log             enable row level security;
 create or replace function is_ho() returns boolean language sql stable as $$
   select has_role('telecaller','dgm','project_head','management','admin') $$;
 
-create policy org_read on organisations for select using (id = current_org_id());
+create policy org_read on organisations for select using (id = (select current_org_id()));
 
-create policy prof_read  on profiles for select using (org_id = current_org_id());
-create policy prof_admin on profiles for all using (org_id = current_org_id() and has_role('admin'))
-  with check (org_id = current_org_id() and has_role('admin'));
+create policy prof_read  on profiles for select using (org_id = (select current_org_id()));
+create policy prof_admin on profiles for all using (org_id = (select current_org_id()) and (select has_role('admin')))
+  with check (org_id = (select current_org_id()) and (select has_role('admin')));
 
-create policy proj_read  on projects for select using (org_id = current_org_id());
+create policy proj_read  on projects for select using (org_id = (select current_org_id()));
 create policy proj_write on projects for all
-  using (org_id = current_org_id() and has_role('admin','management','project_head'))
-  with check (org_id = current_org_id() and has_role('admin','management','project_head'));
+  using (org_id = (select current_org_id()) and (select has_role('admin','management','project_head')))
+  with check (org_id = (select current_org_id()) and (select has_role('admin','management','project_head')));
 
 create policy pm_read  on project_members for select
-  using (exists (select 1 from projects p where p.id = project_id and p.org_id = current_org_id()));
+  using (exists (select 1 from projects p where p.id = project_id and p.org_id = (select current_org_id())));
 create policy pm_write on project_members for all
-  using (has_role('admin','management','project_head') and exists (select 1 from projects p where p.id = project_id and p.org_id = current_org_id()))
-  with check (has_role('admin','management','project_head') and exists (select 1 from projects p where p.id = project_id and p.org_id = current_org_id()));
+  using ((select has_role('admin','management','project_head')) and exists (select 1 from projects p where p.id = project_id and p.org_id = (select current_org_id())))
+  with check ((select has_role('admin','management','project_head')) and exists (select 1 from projects p where p.id = project_id and p.org_id = (select current_org_id())));
 
 create policy trade_read  on trades for select to authenticated using (true);
-create policy trade_write on trades for all using (has_role('admin')) with check (has_role('admin'));
+create policy trade_write on trades for all using ((select has_role('admin'))) with check ((select has_role('admin')));
 
-create policy req_read   on requirements for select using (org_id = current_org_id());
+create policy req_read   on requirements for select using (org_id = (select current_org_id()));
 create policy req_insert on requirements for insert
-  with check (org_id = current_org_id() and has_role('site_engineer','dgm','project_head','management','admin'));
+  with check (org_id = (select current_org_id()) and (select has_role('site_engineer','dgm','project_head','management','admin')));
 create policy req_update on requirements for update
-  using (org_id = current_org_id() and has_role('site_engineer','dgm','project_head','management','admin'))
-  with check (org_id = current_org_id());
+  using (org_id = (select current_org_id()) and (select has_role('site_engineer','dgm','project_head','management','admin')))
+  with check (org_id = (select current_org_id()));
 
 -- Contractor phone numbers are a strategic asset: site engineers see only
 -- contractors already mobilising to one of their projects.
 create policy con_read on contractors for select using (
-  org_id = current_org_id() and (
-    is_ho() or exists (
+  org_id = (select current_org_id()) and (
+    (select is_ho()) or exists (
       select 1 from mobilisations m join requirements r on r.id = m.requirement_id
       join project_members pm on pm.project_id = r.project_id
-      where m.contractor_id = contractors.id and pm.user_id = auth.uid())));
-create policy con_insert on contractors for insert with check (org_id = current_org_id() and is_ho());
-create policy con_update on contractors for update using (org_id = current_org_id() and is_ho()) with check (org_id = current_org_id());
-create policy con_delete on contractors for delete using (org_id = current_org_id() and has_role('admin'));
+      where m.contractor_id = contractors.id and pm.user_id = (select auth.uid()))));
+create policy con_insert on contractors for insert with check (org_id = (select current_org_id()) and (select is_ho()));
+create policy con_update on contractors for update using (org_id = (select current_org_id()) and (select is_ho())) with check (org_id = (select current_org_id()));
+create policy con_delete on contractors for delete using (org_id = (select current_org_id()) and (select has_role('admin')));
 
 create policy ct_read  on contractor_trades for select
-  using (exists (select 1 from contractors c where c.id = contractor_id));
+  using ((select is_ho()) or exists (select 1 from contractors c where c.id = contractor_id));
 create policy ct_write on contractor_trades for all
-  using (is_ho() and exists (select 1 from contractors c where c.id = contractor_id and c.org_id = current_org_id()))
-  with check (is_ho() and exists (select 1 from contractors c where c.id = contractor_id and c.org_id = current_org_id()));
+  using ((select is_ho()) and exists (select 1 from contractors c where c.id = contractor_id and c.org_id = (select current_org_id())))
+  with check ((select is_ho()) and exists (select 1 from contractors c where c.id = contractor_id and c.org_id = (select current_org_id())));
 
 create policy imp_all on contractor_import_rows for all
-  using (org_id = current_org_id() and has_role('admin','management'))
-  with check (org_id = current_org_id() and has_role('admin','management'));
+  using (org_id = (select current_org_id()) and (select has_role('admin','management')))
+  with check (org_id = (select current_org_id()) and (select has_role('admin','management')));
 
-create policy mob_read   on mobilisations for select using (org_id = current_org_id());
-create policy mob_insert on mobilisations for insert with check (org_id = current_org_id() and is_ho());
+create policy mob_read   on mobilisations for select using (org_id = (select current_org_id()));
+create policy mob_insert on mobilisations for insert with check (org_id = (select current_org_id()) and (select is_ho()));
 create policy mob_update on mobilisations for update
-  using (org_id = current_org_id() and (is_ho() or has_role('site_engineer')))
-  with check (org_id = current_org_id());
+  using (org_id = (select current_org_id()) and ((select is_ho()) or (select has_role('site_engineer'))))
+  with check (org_id = (select current_org_id()));
 
 create policy mev_read on mobilisation_events for select
   using (exists (select 1 from mobilisations m where m.id = mobilisation_id));
 
 -- Call logs are append-only for everyone except admin corrections.
-create policy call_read   on call_logs for select using (org_id = current_org_id());
-create policy call_insert on call_logs for insert with check (org_id = current_org_id() and is_ho());
-create policy call_fix    on call_logs for update using (org_id = current_org_id() and has_role('admin'));
+create policy call_read   on call_logs for select using (org_id = (select current_org_id()));
+create policy call_insert on call_logs for insert with check (org_id = (select current_org_id()) and (select is_ho()));
+create policy call_fix    on call_logs for update using (org_id = (select current_org_id()) and (select has_role('admin')));
 
-create policy sv_read   on site_verifications for select using (org_id = current_org_id());
+create policy sv_read   on site_verifications for select using (org_id = (select current_org_id()));
 create policy sv_insert on site_verifications for insert
-  with check (org_id = current_org_id() and has_role('site_engineer','dgm','project_head','admin'));
+  with check (org_id = (select current_org_id()) and (select has_role('site_engineer','dgm','project_head','admin')));
 
 create policy audit_read on audit_log for select
-  using (org_id = current_org_id() and has_role('management','admin'));
+  using (org_id = (select current_org_id()) and (select has_role('management','admin')));
 
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
@@ -283,7 +285,8 @@ grant select on v_mobilisation_headcount, v_requirement_progress, v_project_shor
 
 -- ---------- Matching engine v1 ----------------------------------------
 -- Transparent score out of 100. Weights are starting assumptions to tune
--- with pilot data. Runs with the caller's permissions (RLS applies).
+-- with pilot data. Runs as definer for speed (no per-row RLS), so it checks
+-- access itself: only HO roles, only requirements of the caller's organisation.
 create or replace function haversine_km(lat1 numeric, lon1 numeric, lat2 numeric, lon2 numeric)
 returns numeric language sql immutable as $$
   select (6371 * 2 * asin(sqrt(
@@ -298,38 +301,43 @@ returns table (
   availability_pts numeric, response_pts numeric,
   distance_km numeric, past_jobs int, reliability_ratio numeric,
   in_pipeline boolean, reason text)
-language sql stable security invoker set search_path = public as $$
+language sql stable security definer set search_path = public as $$
 with req as (
   select r.*, p.latitude plat, p.longitude plon from requirements r join projects p on p.id = r.project_id
-  where r.id = p_requirement
+  where r.id = p_requirement and r.org_id = current_org_id() and is_ho()
 ),
+-- Hard filters first; every per-contractor lookup below uses an index on contractor_id.
 cands as (
   select c.* from contractors c, req
   where c.org_id = req.org_id and not c.do_not_call and c.status <> 'blacklisted'
     and exists (select 1 from contractor_trades ct join trades t on t.id = ct.trade_id
                 where ct.contractor_id = c.id and (t.id = req.trade_id or t.parent_id = req.trade_id))
-    and not exists (select 1 from call_logs cl where cl.contractor_id = c.id and cl.outcome = 'wrong_number'
-                    and cl.created_at = (select max(created_at) from call_logs x where x.contractor_id = c.id))
 ),
-hist as (
-  select h.contractor_id, count(*)::int jobs,
-         least(1, sum(h.verified_skilled + h.verified_unskilled)::numeric
-                  / nullif(sum(h.committed_skilled + h.committed_unskilled), 0)) ratio
-  from v_mobilisation_headcount h
-  where h.stage in ('mobilised','reported','verified','dropped')
-    and h.committed_skilled + h.committed_unskilled > 0
-    and h.requirement_id <> p_requirement
-  group by h.contractor_id
-),
-calls as (
-  select cl.contractor_id, count(*) n,
-         count(*) filter (where cl.outcome not in ('no_answer','wrong_number')) answered,
-         bool_or(cl.outcome in ('not_interested','rate_mismatch') and cl.created_at > now() - interval '14 days') recent_no
-  from call_logs cl where cl.created_at > now() - interval '90 days' group by cl.contractor_id
+enriched as (
+  select c.*, h.jobs, h.ratio, k.n, k.answered, k.recent_no, lc.outcome last_outcome
+  from cands c
+  left join lateral (
+    select count(*)::int jobs,
+           least(1, sum(v.verified_skilled + v.verified_unskilled)::numeric
+                    / nullif(sum(v.committed_skilled + v.committed_unskilled), 0)) ratio
+    from v_mobilisation_headcount v
+    where v.contractor_id = c.id and v.requirement_id <> p_requirement
+      and v.stage in ('mobilised','reported','verified','dropped')
+      and v.committed_skilled + v.committed_unskilled > 0
+  ) h on true
+  left join lateral (
+    select count(*) n,
+           count(*) filter (where cl.outcome not in ('no_answer','wrong_number')) answered,
+           bool_or(cl.outcome in ('not_interested','rate_mismatch') and cl.created_at > now() - interval '14 days') recent_no
+    from call_logs cl where cl.contractor_id = c.id and cl.created_at > now() - interval '90 days'
+  ) k on true
+  left join lateral (
+    select cl.outcome from call_logs cl where cl.contractor_id = c.id order by cl.created_at desc limit 1
+  ) lc on true
 ),
 scored as (
   select c.id, c.contact_name, c.firm_name, c.city,
-    case when coalesce(h.jobs,0) = 0 then 12 else round(30 * h.ratio, 1) end rel,
+    case when coalesce(c.jobs,0) = 0 or c.ratio is null then 12 else round(30 * c.ratio, 1) end rel,
     case when c.latitude is null or req.plat is null then 8
          else round(25 * greatest(0, least(1, 1 - (haversine_km(c.latitude, c.longitude, req.plat, req.plon) - 50) / 450)), 1) end dist,
     case when c.skilled_strength is null and c.unskilled_strength is null then 10
@@ -337,16 +345,15 @@ scored as (
            case when req.skilled_count = 0 then 1 else least(1, coalesce(c.skilled_strength,0)::numeric / req.skilled_count) end +
            case when req.unskilled_count = 0 then 1 else least(1, coalesce(c.unskilled_strength,0)::numeric / req.unskilled_count) end) / 2, 1) end cap,
     case when c.available_from is null then 7 when c.available_from <= req.required_by then 15 else 3 end avail,
-    case when coalesce(k.n,0) = 0 then 7
-         else greatest(0, round(10 * k.answered::numeric / k.n, 1) - case when k.recent_no then 5 else 0 end) end resp,
+    case when coalesce(c.n,0) = 0 then 7
+         else greatest(0, round(10 * c.answered::numeric / c.n, 1) - case when c.recent_no then 5 else 0 end) end resp,
     case when c.latitude is null or req.plat is null then null
          else round(haversine_km(c.latitude, c.longitude, req.plat, req.plon), 0) end km,
-    coalesce(h.jobs,0) jobs, h.ratio,
+    coalesce(c.jobs,0) jobs, c.ratio,
     exists (select 1 from mobilisations m where m.requirement_id = p_requirement and m.contractor_id = c.id) inpipe,
     c.skilled_strength sk, c.available_from af
-  from cands c cross join req
-  left join hist h on h.contractor_id = c.id
-  left join calls k on k.contractor_id = c.id
+  from enriched c cross join req
+  where c.last_outcome is distinct from 'wrong_number'
 )
 select id, contact_name, firm_name, city,
        rel + dist + cap + avail + resp, rel, dist, cap, avail, resp, km, jobs, round(ratio, 2), inpipe,
