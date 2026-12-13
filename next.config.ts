@@ -1,9 +1,14 @@
 import type { NextConfig } from "next";
 
+// Static site for GitHub Pages (https://jhclai.github.io/manpower/).
+// No server: the browser talks to Supabase directly and the database enforces every rule.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "/manpower";
+
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  output: "export",
+  basePath,
+  trailingSlash: true,
+  images: { unoptimized: true },
   turbopack: {
     rules: {
       "*.css": {

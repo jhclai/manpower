@@ -1,9 +1,11 @@
 \set ON_ERROR_STOP 0
 -- ===== Setup as superuser (service) =====
 insert into organisations(id,name) values ('00000000-0000-0000-0000-0000000000a1','Org A'),('00000000-0000-0000-0000-0000000000b1','Org B');
+alter table auth.users disable trigger trg_auth_only_invited;
 insert into auth.users(id) values
  ('10000000-0000-0000-0000-000000000001'),('10000000-0000-0000-0000-000000000002'),('10000000-0000-0000-0000-000000000003'),
  ('10000000-0000-0000-0000-000000000004'),('20000000-0000-0000-0000-000000000001');
+alter table auth.users enable trigger trg_auth_only_invited;
 insert into profiles(id,org_id,full_name,role) values
  ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-0000000000a1','Site Eng A','site_engineer'),
  ('10000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-0000000000a1','PH A','project_head'),
@@ -112,3 +114,10 @@ insert into requirements(id,org_id,project_id,trade_id,skilled_count,required_by
 set role authenticated;
 select as_user('10000000-0000-0000-0000-000000000002');
 update requirements set status='approved' where id='50000000-0000-0000-0000-000000000003';
+\echo '--- T19 invite-only sign-up: uninvited refused, invited gets profile + projects'
+reset role;
+select set_config('request.jwt.claim.sub','',false);
+insert into auth.users(id,email) values ('70000000-0000-0000-0000-000000000001','stranger@x.com');
+insert into invitations(org_id,email,full_name,role,project_ids) values ('00000000-0000-0000-0000-0000000000a1','New.Eng@X.com','New Eng','site_engineer','{30000000-0000-0000-0000-000000000001}');
+insert into auth.users(id,email) values ('70000000-0000-0000-0000-000000000002','new.eng@x.com');
+select p.full_name, p.role, (select count(*) from project_members where user_id=p.id) projects, (select accepted_at is not null from invitations) accepted from profiles p where p.id='70000000-0000-0000-0000-000000000002';

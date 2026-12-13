@@ -9,3 +9,4 @@ do $$ begin
 end $$;
 grant usage on schema auth to authenticated, anon;
 grant select on auth.users to authenticated;
+alter table auth.users add column if not exists last_sign_in_at timestamptz;

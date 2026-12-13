@@ -44,10 +44,23 @@
   signed-in only).
 - Live: migrations 0001-0005 + organisation + demo data applied to Supabase Mumbai on 13 Dec 2026.
 
+## 13 Dec 2026 (later): GitHub Pages, no server
+
+- Owner wants hosting on GitHub only (no Netlify). The app is now a static site (Next.js static export,
+  `output: "export"`, served under `/manpower`). Every screen is a browser page that talks to Supabase with the
+  public key; all permissions are enforced by row-level security and triggers (unchanged, tests T1-T19 pass).
+- No secret key anywhere. "Add user" became "Invite user" (migration 0009): the admin adds an invitation; a database
+  trigger refuses sign-up for emails not invited, and on first sign-in creates the profile and project access (T19).
+  Admin sees emails through `admin_user_emails()` (admins of the same organisation only).
+- Migration 0008: entities (JHCL, JH, JHLLP, ...), project status Mobilization / Ongoing / Completed, no new
+  requirements on completed projects. Dashboard and Projects screen group by entity, then city; completed hidden.
+- The owner's real project list (seed 004) is kept out of the repo (.gitignore) because the repo may become public.
+- Deploy: `NEXT_PUBLIC_BASE_PATH=/manpower npx next build`, then push `out/` to the `gh-pages` branch.
+- Checks: eslint clean, build clean, DB tests T1-T19 as expected, benchmark unchanged (matching ~104 ms).
+
 **Pending**
-- Apply migrations to Supabase (needs go-ahead), create first users, end-to-end test on a phone.
+- Apply 0008, 0009 and the project list to Supabase; end-to-end test of the live site on a phone.
 - Run the importer on the real sheet export and review the report.
-- Telecaller workspace (call queue, ranked contractors, outcome logging) and pipeline stage updates.
 - Site verification screen with photo upload.
 
 **Blocked**

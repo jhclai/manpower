@@ -33,4 +33,4 @@ Internal web app that turns approved site manpower requirements into **verified 
 ./test/run_db_tests.sh
 ```
 
-Never put the Supabase secret/service key in a `NEXT_PUBLIC_` variable or in client code.
+The app is a static site with no server: never put a Supabase secret/service key anywhere in this project.

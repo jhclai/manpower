@@ -1,6 +1,7 @@
 -- Realistic-volume data for performance checks: 1 org, 10 projects, 12,000 contractors,
 -- 600 requirements, 6,000 pipeline rows, 60,000 call logs, 2,000 verifications.
 insert into organisations(id,name) values ('00000000-0000-0000-0000-0000000000a1','Org A'),('00000000-0000-0000-0000-0000000000b1','Org B');
+alter table auth.users disable trigger trg_auth_only_invited;
 insert into auth.users(id) values ('10000000-0000-0000-0000-000000000003'),('10000000-0000-0000-0000-000000000004'),('10000000-0000-0000-0000-000000000001');
 insert into profiles(id,org_id,full_name,role) values
  ('10000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-0000000000a1','Caller','telecaller'),

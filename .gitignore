@@ -40,3 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# Real company data stays out of the (possibly public) repo; applied via the database only
+supabase/seed/004_projects.sql
